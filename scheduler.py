@@ -1,6 +1,6 @@
 """Three-level mixed criticality, phase 1. Python 3.10+, standard library."""
 from dataclasses import dataclass
-from math import isfinite
+from math import isfinite, lcm
 from re import fullmatch
 
 MODES = ("LO", "MID", "HI")
@@ -89,6 +89,9 @@ def simulate(tasks, cores=1, end=20):
         raise ValueError("Invalid horizon")
     if sum((end+t.period-1)//t.period for t in tasks) > 20000:
         raise ValueError("Too many releases")
+    # Include dropped tasks: the system cycle is independent of the current mode.
+    hyperperiod = lcm(*(task.period for task in tasks))
+    next_reset = hyperperiod
     now, mode = 0, 0
     ready, jobs, events, spans = [], [], [], []
 
@@ -119,8 +122,16 @@ def simulate(tasks, cores=1, end=20):
         if now >= end - EPS:
             break
 
+        # D=T, so jobs from the previous cycle have all finished or expired.
+        # Reset globally before the new synchronous releases, never on idle.
+        if now >= next_reset - EPS:
+            if mode:
+                mode = 0
+                events.append((next_reset, "—", "system", "reset", "LO", 0, 0))
+            next_reset += hyperperiod
+
         # 3. Periodic releases occur after mode changes at the same instant.
-        boundary = end
+        boundary = min(end, next_reset)
         for cpu, group in enumerate(groups):
             for task in group:
                 k = int((now + EPS) // task.period)

@@ -10,7 +10,56 @@ header{background:linear-gradient(115deg,#12565d,#11273f 70%);color:white}header
 @media print{body{width:100%;padding:0;font-size:12pt}header,article{background:white;color:black;border:none;padding:8px}header a,button{display:none}h2,h3{break-after:avoid}table,aside,pre{break-inside:avoid}}
 </style>
 <header><b>پروژهٔ ۶　 /　 شبیه‌ساز پایتون</b><h1>چرا حالت سیستم عوض شد؟</h1>
-<p>ساعت از صفر جلو می‌رود. شمارندهٔ هر نوبت فقط وقتی پردازنده را دارد جلو می‌رود.</p></header>
+<p>بیکاری هسته باعث بازگشت نمی‌شود. در شروع هر هایپرپریود، همهٔ هسته‌ها به LO برمی‌گردند.</p></header>
+
+<section id="replay">
+<style>
+#replay .track span{border:0;line-height:42px;font-size:13px}
+#replay button{font:15px monospace;padding:10px;margin:3px}
+#replay button:hover{background:#16455f}
+#replay input{width:100%;padding:0;accent-color:#086960}
+.boundary,#needle{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed #102d44;pointer-events:none}
+#needle{border-left:3px solid #edac35;box-shadow:0 0 0 1px #fff8}
+#needle:before{content:"";position:absolute;top:-6px;left:-7px;border:6px solid transparent;border-top-color:#edac35}
+#replay aside{min-height:85px}
+</style>
+<h2>بازپخش اجرا · هایپرپریود 20</h2>
+<div dir="ltr" style="display:flex;justify-content:space-between;font:14px monospace"><b>0</b><b>2.5</b><b>5</b><b>7.5</b><b>10</b><b>12.5</b><b>15</b><b>17.5</b><b>20</b></div>
+<div dir="ltr" style="position:relative;margin:13px 0"><div class="track"><span class="LO" style="left:0.0%;width:5.0%" title="LO [0, 1)">LO</span><span class="MID" style="left:5.0%;width:20.0%" title="MID [1, 5)">MID</span><span class="HI" style="left:25.0%;width:75.0%" title="HI [5, 20)">HI</span></div><div class="track" aria-label="CPU 0"><span class="MC" style="left:0.0%;width:5.0%" title="M [0, 1)">M</span><span class="MC" style="left:5.0%;width:5.0%" title="M [1, 2)">M</span><span class="HC" style="left:10.0%;width:15.0%" title="H [2, 5)">H</span><span class="HC" style="left:25.0%;width:10.0%" title="H [5, 7)">H</span><span class="HC" style="left:50.0%;width:25.0%" title="H [10, 15)">H</span></div><div id="needle"></div></div>
+<input aria-label="زمان" id="clock" dir="ltr" type="range" min="0" max="20" step="any" value="0">
+<div dir="ltr"><button id="play">▶ پخش</button><button data-t="0">0 · LO</button><button data-t="1">1 · MID</button><button data-t="5">5 · HI</button></div>
+<aside id="detail" aria-live="polite"></aside>
+<small>ردیف اول حالت سیستم است. ردیف‌های بعدی اجرای هسته‌ها از هستهٔ صفرند. خاکستری یعنی بیکاری. خط‌چین مرز هایپرپریود و خط طلایی زمان انتخابی است.</small>
+<script>
+const events=[[0, 0, "H#1", "release", "LO", 0, 5.0], [0, 0, "M#1", "release", "LO", 0, 2.0], [0, 0, "L#1", "release", "LO", 0, 3.0], [1.0, 0, "M#1", "switch", "MID", 1.0, 2.0], [1.0, 0, "L#1", "drop", "MID", 0, 3.0], [2.0, 0, "M#1", "done", "MID", 2.0, 2.0], [5, 0, "H#1", "switch", "HI", 3.0, 5.0], [5, 0, "M#2", "skip", "HI", 0, 2.0], [7.0, 0, "H#1", "done", "HI", 5.0, 5.0], [10, 0, "H#2", "release", "HI", 0, 5.0], [10, 0, "M#3", "skip", "HI", 0, 2.0], [15, 0, "H#2", "done", "HI", 5, 5.0], [15, 0, "M#4", "skip", "HI", 0, 2.0]], spans=[[0, 1.0, 0, "M#1", "LO", 0], [1.0, 2.0, 0, "M#1", "MID", 1.0], [2.0, 5, 0, "H#1", "MID", 0], [5, 7.0, 0, "H#1", "HI", 3.0], [10, 15, 0, "H#2", "HI", 0]], end=20;
+</script>
+<script>
+const slider=document.querySelector('#clock'), play=document.querySelector('#play');
+let timer;
+function show(t){
+  slider.value=t;
+  document.querySelector('#needle').style.left=(t/end*100)+'%';
+  const active=spans.filter(s=>s[0]<=t && t<s[1]).map(s=>s[3]);
+  const change=events.filter(e=>e[0]<=t && ['switch','reset'].includes(e[3])).pop();
+  let note='اجرا از حالت عادی شروع شده است.';
+  if(change){
+    const [at,,job,action,mode]=change;
+    note=action==='reset' ? 'در زمان '+at+' هایپرپریود جدید شروع شد. قبل از ورود نوبت‌های تازه، همهٔ هسته‌ها به LO برگشتند.' :
+      'در زمان '+Number(at.toFixed(4))+'، '+job+' بودجه‌اش را تمام کرد و هنوز کار داشت. سیستم وارد '+mode+' شد.';
+  }
+  document.querySelector('#detail').textContent='زمان '+Number(t.toFixed(3))+'  ·  '+(change?change[4]:'LO')+'  ·  '+(t>=end?'پایان بازه':active.join(' ، ')||'بیکار')+'  —  '+note;
+}
+function stop(){clearInterval(timer);timer=null;play.textContent='▶ پخش'}
+slider.oninput=()=>{stop();show(+slider.value)};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stop();show(+b.dataset.t)});
+play.onclick=()=>{
+  if(timer){stop();return}
+  if(+slider.value>=end)show(0);
+  play.textContent='Ⅱ مکث';
+  timer=setInterval(()=>{const t=Math.min(end,+slider.value+end/160);show(t);if(t>=end)stop()},100);
+};
+show(+slider.value);
+</script></section>
 <section><h2>ورودی و نگاشت</h2><p>سطح هر وظیفه ثابت است. ستون‌های LO، MID و HI بودجهٔ کل همان نوبت را در حالت‌های مختلف نشان می‌دهند. خط تیره یعنی در آن حالت اجازهٔ اجرا ندارد.</p>
 <div class="scroll"><table><tr><th>هسته</th><th>نام</th><th>سطح</th><th>دوره</th><th>LO</th><th>MID</th><th>HI</th><th>تقاضا</th></tr><tr><td>0</td><td>H</td><td>HC</td><td>10</td><td>2</td><td>3</td><td>5</td><td>5</td></tr><tr><td>0</td><td>M</td><td>MC</td><td>5</td><td>1</td><td>2</td><td>—</td><td>2</td></tr><tr><td>0</td><td>L</td><td>LC</td><td>20</td><td>3</td><td>—</td><td>—</td><td>3</td></tr></table></div>
 <div class="scroll"><table><tr><th>هسته</th><th>بار LO</th><th>بار MID</th><th>بار HI</th></tr><tr><td>0</td><td>55.0%</td><td>70.0%</td><td>50.0%</td></tr></table></div>

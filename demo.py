@@ -3,6 +3,7 @@ from pathlib import Path
 from argparse import ArgumentParser
 from base64 import b64encode
 from scheduler import Task, simulate, MODES
+from replay import replay
 from workload import generate, stress
 
 ROOT = Path(__file__).resolve().parent
@@ -32,7 +33,7 @@ def render(result, end):
     css = (ROOT/"style.css").read_text("utf8").replace("font.woff2", "data:font/woff2;base64,"+font)
     page = [f'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ردیابی اجرا</title><style>{css}</style>',
             '<header><b>پروژهٔ ۶　 /　 شبیه‌ساز پایتون</b><h1>چرا حالت سیستم عوض شد؟</h1>',
-            '<p>ساعت از صفر جلو می‌رود. شمارندهٔ هر نوبت فقط وقتی پردازنده را دارد جلو می‌رود.</p></header>',
+            '<p>بیکاری هسته باعث بازگشت نمی‌شود. در شروع هر هایپرپریود، همهٔ هسته‌ها به LO برمی‌گردند.</p></header>', replay(result,end),
             '<section><h2>ورودی و نگاشت</h2><p>سطح هر وظیفه ثابت است. ستون‌های LO، MID و HI بودجهٔ کل همان نوبت را در حالت‌های مختلف نشان می‌دهند. خط تیره یعنی در آن حالت اجازهٔ اجرا ندارد.</p>']
     page.append(table(["هسته","نام","سطح","دوره",*MODES,"تقاضا"],
                       [[i,t.name,t.level,t.period,*[f"{v:g}" if t.allowed(m) else "—"
@@ -52,10 +53,13 @@ def render(result, end):
     page.append('</div><h3>در لحظهٔ تغییر چه اتفاقی افتاد؟</h3>')
     previous = "LO"
     for time, cpu, name, action, mode, used, need in events:
+        if action == "reset":
+            page.append(f"<aside>در زمان {time:g} هایپرپریود جدید شروع شد و سیستم از {previous} به LO برگشت.</aside>")
+            previous = mode
         if action == "switch":
             page.append(f'<aside>در زمان {time:g}، <bdi>{name}</bdi> تمام بودجهٔ {used:g} واحدی {previous} را مصرف کرده بود و هنوز {need-used:g} واحد کار داشت. سیستم به {mode} رفت. شمارندهٔ این کار همچنان {used:g} است.</aside>')
             previous = mode
-    if previous == "LO":
+    if not any(e[3]=="switch" for e in events):
         page.append("<p>هیچ کار ناتمامی به مرز بودجه نرسید. سیستم در LO ماند.</p>")
     page.append('<h3>ساعت سیستم در برابر اجرای هر نوبت</h3>')
     rows = []
@@ -64,7 +68,7 @@ def render(result, end):
         budget = j.task.budgets[MODES.index(mode)]
         rows.append([f"{a:g} تا {b:g}",c,f"<bdi>{name}</bdi>",mode,f"{used:g}",f"{used+b-a:g}",f"{budget:g}",f"{j.need:g}"])
     page.append(table(["بازه","هسته","نوبت","حالت","اجرای قبلی","اجرای تجمعی","بودجه","نیاز کل"],rows))
-    titles = dict(done="اتمام",miss="نقض مهلت",release="ورود به صف",switch="تغییر حالت",drop="حذف",skip="ورود ممنوع")
+    titles = dict(reset="بازگشت به LO",done="اتمام",miss="نقض مهلت",release="ورود به صف",switch="تغییر حالت",drop="حذف",skip="ورود ممنوع")
     page.append('</section><section><h2>رویدادها</h2>')
     page.append(table(["زمان","هسته","نوبت","رویداد","حالت"],[[f"{t:g}",c,f"<bdi>{n}</bdi>",titles[k],m] for t,c,n,k,m,_,_ in events]))
     page.append('</section></html><!--'+(ROOT/"OFL.txt").read_text("utf8")+'-->')

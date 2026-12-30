@@ -13,6 +13,33 @@ def changes(tasks, cores=1):
 
 
 class Tests(unittest.TestCase):
+    def test_global_reset_before_release(self):
+        result = simulate([H,M,L], 2, 41)
+        events = result[3]
+        self.assertEqual([e[0] for e in events if e[3]=="reset"], [20,40])
+        at20 = [e for e in events if e[0]==20]
+        self.assertEqual([e[3] for e in at20], ["reset","release","release","release"])
+        self.assertTrue(all(e[4]=="LO" for e in at20))
+
+    def test_mid_recovery(self):
+        events = simulate([M,L],1,21)[3]
+        self.assertEqual([(e[0],e[4]) for e in events if e[3] in ("reset","switch")],
+                         [(1,"MID"),(20,"LO"),(21,"MID")])
+
+    def test_lcm_not_longest_period(self):
+        events = simulate([H,replace(L,period=15)],1,31)[3]
+        self.assertEqual([e[0] for e in events if e[3]=="reset"],[30])
+        self.assertTrue(any(e[0]==15 and e[3]=="skip" for e in events))
+
+    def test_new_jobs_after_reset(self):
+        ts = [replace(H,demand=(5,5,2,2)),replace(M,demand=(2,1,1,1,1,1,1,1)),L]
+        _,_,jobs,events,_ = simulate(ts,1,40)
+        self.assertEqual([e[0] for e in events if e[3]=="switch"],[1,5])
+        self.assertEqual([j.status for j in jobs if j.task==L],["drop","done"])
+
+    def test_end_is_exclusive(self):
+        self.assertFalse(any(e[3]=="reset" for e in simulate([H,M,L],1,20)[3]))
+
     def test_miss_mode_at_deadline(self):
         tasks = [replace(H,budgets=(1,1,9),demand=(9,)),replace(M,budgets=(2,2,2))]
         self.assertEqual(misses(simulate(tasks, 1, 10)), {("HC","HI"): 1})
@@ -51,7 +78,7 @@ class Tests(unittest.TestCase):
         self.assertEqual([j.status for j in jobs], ["done","done","drop","skip","done","skip","skip"])
 
     def test_simultaneous(self):
-        self.assertEqual(changes([H,replace(M,budgets=(2,3,3),demand=(3,))],2),[(2,"HI")])
+        self.assertEqual(changes([H,replace(M,budgets=(2,3,3),demand=(3,))],2),[(2,"HI"),(12,"HI")])
 
     def test_shared_mode(self):
         jobs = simulate([H,replace(M,budgets=(3,4,4),demand=(4,))],2)[2]
