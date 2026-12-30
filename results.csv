@@ -1,0 +1,7 @@
+U,scenario,accepted,done,missHC,missMC,missLC,drop,skip,pending
+0.8,normal,100,7342,0,0,0,0,0,57
+0.8,stress,100,2403,0,0,0,551,4423,22
+1.2,normal,100,7283,0,0,0,0,0,116
+1.2,stress,100,2406,0,0,0,551,4408,34
+1.6,normal,92,6556,0,0,0,0,0,171
+1.6,stress,92,2121,2,0,0,511,4050,43
