@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MC3 | آزمایشگاه زمان‌بندی</title><link rel="stylesheet" href="lab.css"><script defer src="lab.js"></script></head>
+<body><header><nav><strong dir="ltr"><svg width="35" height="30" viewBox="0 0 35 30" aria-hidden="true"><path d="M1 24h7V12h7v7h7V5h11" stroke="#62e2be" stroke-width="4" fill="none"/></svg> MC3 <small>LAB</small></strong><h1>زمان‌بندی بحرانی مختلط</h1><button id="rules">قواعد و راهنمای ارائه</button></nav></header>
+<main><div class="bar">
+<label>سناریو <select id="preset"><option>بازیابی در دو هایپرپریود</option><option>همان ورودی روی یک هسته</option><option>اجرای عادی</option><option>سرریز هم‌زمان</option><option>نقض مهلت HC</option><option>رد نگاشت</option><option disabled>ورودی سفارشی</option></select></label>
+<label>هسته <input id="cores" type="number" min="1" max="32" value="2"></label>
+<label>افق <input id="end" type="number" min="1" max="10000" value="40"></label>
+<button id="restart">↺ از ابتدا</button><button id="new" class="primary">⚄ نمونهٔ تازه</button><button id="options">تنظیمات تولید</button>
+</div>
+<div id="generation" class="bar" hidden>
+<label>تعداد <input type="number" id="n" value="6"></label><label>بار کل <input id="u" type="number" step=".1" value=".95"></label>
+<label>درصد HC <input id="hc" type="number" value="30"></label><label>درصد MC <input id="mc" type="number" value="30"></label>
+<label>بذر <input id="seed" type="number" value="42"></label><label><input id="stress" type="checkbox" checked> اجرای پرفشار</label><button id="gen">تولید با همین بذر</button></div>
+<div id="error" role="alert" hidden></div>
+<div id="result" hidden>
+<div class="dashboard"><section class="plot">
+<div class="heading"><h2>خط زمان اجرا</h2><span id="hp"></span><span id="clock" dir="ltr"></span></div>
+<div id="chart" dir="ltr"></div>
+<div class="legend"><span class="hc">HC</span><span class="mc">MC</span><span class="lc">LC</span><span class="idle">بیکار</span><small>برای بررسی هر بازه روی آن کلیک کن.</small></div>
+<div class="controls"><button id="play" class="primary">▶ پخش</button><button id="prev">قبلی</button><button id="next">بعدی</button><select id="speed" aria-label="سرعت پخش"><option value="1700">آهسته</option><option value="950" selected>عادی</option><option value="360">سریع</option></select><button id="focus">حالت ارائه</button></div>
+<div id="jumps"></div></section>
+<section class="inspect"><div class="heading"><h2>تحلیل این لحظه</h2><b id="mode"></b></div><div id="why"></div><div id="running"></div></section></div>
+<div id="summary"></div></div>
+<div class="bottom"><section><div class="heading"><h2>ورودی وظایف</h2><small id="source"></small><button id="add">＋ افزودن</button><button id="paste">ورودی متنی</button></div>
+<div class="scroll"><table dir="ltr" id="edit"><thead><tr><th>ID</th><th>Class</th><th>T</th><th>LO</th><th>MID</th><th>HI</th><th>Demand</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<small>تغییرات خودکار اجرا می‌شن. تقاضای چند نوبت رو با کاما جدا کن. برای ورودی متنی، ترتیب ستون‌ها مثل جدوله.</small></section>
+<section><div class="heading"><h2>نگاشت هسته‌ها</h2><small>Worst Fit</small></div><div id="mapping"></div>
+<small>بار هر حالت از مجموع بودجه تقسیم بر دورهٔ وظایف مجاز به دست میاد.</small></section></div>
+<section id="logpanel"><div class="heading"><h2>دفتر رویدادها</h2><select id="filter" aria-label="فیلتر رویداد"><option value="">همه</option><option value="switch reset">تغییر حالت</option><option value="drop skip">حذف و جلوگیری</option><option value="miss">نقض مهلت</option></select><button id="save">خروجی JSON</button></div><div class="scroll"><table><thead><tr><th>زمان</th><th>هسته</th><th>نوبت</th><th>رویداد</th><th>حالت</th><th>اجرا / نیاز</th></tr></thead><tbody id="events"></tbody></table></div></section>
+</main>
+<dialog id="text"><h2>ورودی متنی</h2><p dir="ltr">ID　Class　Period　LO　MID　HI　Demand</p><textarea id="raw" dir="ltr" rows="9" spellcheck="false"></textarea><p id="bad"></p><button id="apply" class="primary">اعمال و اجرا</button> <button data-close>انصراف</button></dialog>
+<dialog id="help"><h2>قواعد اجرا و سناریوی دفاع</h2>
+<p>۱. هر سطر یک Task دوره‌ای است. T دوره و مهلت نسبی است. Demand الگوی تکراری زمان اجرای واقعی Jobهاست. برای HC سقف آن HI، برای MC سقف MID و برای LC سقف LO است. سه بودجه باید مثبت، غیرنزولی و حداکثر برابر دوره باشند.</p>
+<p>۲. در نگاشت، HC سپس MC و LC را به ترتیب نزولی بار LO می‌چینیم. هسته‌ای انتخاب می‌شود که پس از افزودن وظیفه هیچ بارش بالای ۱ نباشد و بیشترین بارش از بقیه کمتر باشد. در تساوی هستهٔ اول انتخاب می‌شود.</p>
+<p>۳. هر هسته از میان کارهای آمادهٔ خودش زودترین مهلت مطلق را انتخاب می‌کند. در تساوی ترتیب متنی شناسه ملاک است. کار می‌تواند مکث کند و روی همان هسته ادامه بدهد. انتظار از بودجه کم نمی‌کند.</p>
+<p>۴. اگر پس از مصرف بودجه هنوز کار مانده باشد، سرریز MC در LO به MID می‌رود و LC حذف می‌شود. سرریز HC مستقیماً همهٔ هسته‌ها را به HI می‌برد و MC و LC کنار می‌روند. سرریز هم‌زمان HC مقدم است. اتمام دقیقاً در مهلت موفق است.</p>
+<p>۵. در مرز ک.م.م تمام دوره‌ها، پس از تعیین تکلیف کارهای قدیمی و قبل از آزادسازی جدید، سیستم به LO برمی‌گردد. افق شامل آزادسازی در انتهای بازه نیست.</p>
+<p>۶. «نمونهٔ تازه» بذر را عوض می‌کند و UUniFast-Discard بار کل را تقسیم می‌کند. بودجه‌های MID و HI با افزایش ۳۰ و ۶۰ درصدی و سقف دوره ساخته می‌شوند. در فشار، نوبت فرد بیشترین بودجهٔ مجاز و نوبت زوج بودجهٔ عادی می‌خواهد.</p>
+<p><b>برای ارائه</b> ابتدا یک و دو هسته را با ورودی ثابت مقایسه کن. سپس به زمان ۲۰ برو و بازگشت L را نشان بده. در مثال نقض مهلت، توضیح بده چرا ۸ واحد کار در ۷ واحد زمان جا نمی‌شود.</p><button data-close class="primary">برگشت به دمو</button></dialog>
+</body></html>
